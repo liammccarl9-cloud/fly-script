@@ -1,0 +1,269 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+ 
+local Player = Players.LocalPlayer
+ 
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "CoolFlyUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = Player:WaitForChild("PlayerGui")
+ 
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 300, 0, 180)
+Frame.Position = UDim2.new(0.5, -150, 0.5, -90)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+Frame.BorderSizePixel = 0
+Frame.Parent = ScreenGui
+ 
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 12)
+Corner.Parent = Frame
+ 
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(0, 170, 255)
+Stroke.Thickness = 2
+Stroke.Parent = Frame
+ 
+-- Title Bar (Only draggable area)
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 35)
+TitleBar.BackgroundTransparency = 1
+TitleBar.Parent = Frame
+ 
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 1, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "✈ Cool Fly"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.TextColor3 = Color3.new(1,1,1)
+Title.Parent = TitleBar
+ 
+-- Fly Button
+local FlyButton = Instance.new("TextButton")
+FlyButton.Size = UDim2.new(0.8, 0, 0, 40)
+FlyButton.Position = UDim2.new(0.1, 0, 0, 50)
+FlyButton.BackgroundColor3 = Color3.fromRGB(0,170,255)
+FlyButton.TextColor3 = Color3.new(1,1,1)
+FlyButton.Text = "ENABLE FLY"
+FlyButton.Font = Enum.Font.GothamBold
+FlyButton.TextSize = 16
+FlyButton.Parent = Frame
+ 
+local BtnCorner = Instance.new("UICorner")
+BtnCorner.CornerRadius = UDim.new(0,8)
+BtnCorner.Parent = FlyButton
+ 
+-- Speed Text
+local SpeedText = Instance.new("TextLabel")
+SpeedText.Size = UDim2.new(1,0,0,25)
+SpeedText.Position = UDim2.new(0,0,0,100)
+SpeedText.BackgroundTransparency = 1
+SpeedText.Text = "Speed: 75"
+SpeedText.Font = Enum.Font.Gotham
+SpeedText.TextSize = 14
+SpeedText.TextColor3 = Color3.new(1,1,1)
+SpeedText.Parent = Frame
+ 
+-- Slider
+local SliderBG = Instance.new("Frame")
+SliderBG.Size = UDim2.new(0.8,0,0,8)
+SliderBG.Position = UDim2.new(0.1,0,0,135)
+SliderBG.BackgroundColor3 = Color3.fromRGB(60,60,70)
+SliderBG.Parent = Frame
+ 
+local SliderCorner = Instance.new("UICorner")
+SliderCorner.CornerRadius = UDim.new(1,0)
+SliderCorner.Parent = SliderBG
+ 
+local Fill = Instance.new("Frame")
+Fill.Size = UDim2.new(75/200,0,1,0)
+Fill.BackgroundColor3 = Color3.fromRGB(0,170,255)
+Fill.Parent = SliderBG
+ 
+local FillCorner = Instance.new("UICorner")
+FillCorner.CornerRadius = UDim.new(1,0)
+FillCorner.Parent = Fill
+ 
+local Knob = Instance.new("Frame")
+Knob.Size = UDim2.new(0,16,0,16)
+Knob.AnchorPoint = Vector2.new(0.5,0.5)
+Knob.Position = UDim2.new(75/200,0,0.5,0)
+Knob.BackgroundColor3 = Color3.fromRGB(255,255,255)
+Knob.Parent = SliderBG
+ 
+local KnobCorner = Instance.new("UICorner")
+KnobCorner.CornerRadius = UDim.new(1,0)
+KnobCorner.Parent = Knob
+ 
+-- Dragging
+local dragging = false
+local dragStart
+local startPos
+ 
+TitleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = Frame.Position
+ 
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+ 
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+ 
+		Frame.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+ 
+-- Speed Slider
+local Speed = 75
+local Sliding = false
+ 
+Knob.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		Sliding = true
+		dragging = false
+	end
+end)
+ 
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		Sliding = false
+	end
+end)
+ 
+UserInputService.InputChanged:Connect(function(input)
+	if Sliding and input.UserInputType == Enum.UserInputType.MouseMovement then
+ 
+		local X = math.clamp(
+			(input.Position.X - SliderBG.AbsolutePosition.X)
+			/ SliderBG.AbsoluteSize.X,
+			0,
+			1
+		)
+ 
+		Knob.Position = UDim2.new(X,0,0.5,0)
+		Fill.Size = UDim2.new(X,0,1,0)
+ 
+		Speed = math.floor(1 + (199 * X))
+		SpeedText.Text = "Speed: "..Speed
+	end
+end)
+ 
+-- Fly System
+local Flying = false
+local Keys = {}
+ 
+local BodyVelocity
+local BodyGyro
+local FlyLoop
+ 
+UserInputService.InputBegan:Connect(function(input,gpe)
+	if not gpe then
+		Keys[input.KeyCode] = true
+	end
+end)
+ 
+UserInputService.InputEnded:Connect(function(input)
+	Keys[input.KeyCode] = nil
+end)
+ 
+local function StartFly()
+	local Character = Player.Character or Player.CharacterAdded:Wait()
+	local Humanoid = Character:WaitForChild("Humanoid")
+	local Root = Character:WaitForChild("HumanoidRootPart")
+ 
+	-- Freeze Character
+	Humanoid.PlatformStand = true
+ 
+	BodyVelocity = Instance.new("BodyVelocity")
+	BodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+	BodyVelocity.Parent = Root
+ 
+	BodyGyro = Instance.new("BodyGyro")
+	BodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+	BodyGyro.P = 10000
+	BodyGyro.Parent = Root
+ 
+	FlyLoop = RunService.RenderStepped:Connect(function()
+ 
+		local Camera = workspace.CurrentCamera
+		local MoveDir = Vector3.zero
+ 
+		if Keys[Enum.KeyCode.W] then
+			MoveDir += Camera.CFrame.LookVector
+		end
+ 
+		if Keys[Enum.KeyCode.S] then
+			MoveDir -= Camera.CFrame.LookVector
+		end
+ 
+		if Keys[Enum.KeyCode.A] then
+			MoveDir -= Camera.CFrame.RightVector
+		end
+ 
+		if Keys[Enum.KeyCode.D] then
+			MoveDir += Camera.CFrame.RightVector
+		end
+ 
+		if MoveDir.Magnitude > 0 then
+			MoveDir = MoveDir.Unit
+		end
+ 
+		BodyVelocity.Velocity = MoveDir * Speed
+		BodyGyro.CFrame = Camera.CFrame
+	end)
+end
+ 
+local function StopFly()
+ 
+	local Character = Player.Character
+	if Character then
+		local Humanoid = Character:FindFirstChild("Humanoid")
+		if Humanoid then
+			Humanoid.PlatformStand = false
+		end
+	end
+ 
+	if FlyLoop then
+		FlyLoop:Disconnect()
+	end
+ 
+	if BodyVelocity then
+		BodyVelocity:Destroy()
+	end
+ 
+	if BodyGyro then
+		BodyGyro:Destroy()
+	end
+end
+ 
+FlyButton.MouseButton1Click:Connect(function()
+ 
+	Flying = not Flying
+ 
+	if Flying then
+		FlyButton.Text = "DISABLE FLY"
+		FlyButton.BackgroundColor3 = Color3.fromRGB(255,80,80)
+		StartFly()
+	else
+		FlyButton.Text = "ENABLE FLY"
+		FlyButton.BackgroundColor3 = Color3.fromRGB(0,170,255)
+		StopFly()
+	end
+end)
